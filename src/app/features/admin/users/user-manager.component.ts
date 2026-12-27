@@ -64,28 +64,22 @@ import { User, UserRole } from '../../../core/models/prode.models';
         </header>
         
         <form (ngSubmit)="saveUser()" class="integrated-form">
+          <div *ngIf="errorMessage" class="form-error">
+            {{ errorMessage }}
+          </div>
+
           <div class="form-row">
             <div class="form-group">
               <label>Nickname</label>
               <input type="text" [(ngModel)]="currentUser.nickname" name="nickname" required>
             </div>
             <div class="form-group">
-              <label>Rol de Usuario</label>
-              <select [(ngModel)]="currentUser.tipo" name="tipo">
-                <option value="USER">Usuario Estándar</option>
-                <option value="ADMIN">Administrador</option>
-              </select>
+              <label>Mail</label>
+              <input type="email" [(ngModel)]="currentUser.mail" name="mail" required>
             </div>
           </div>
-          
+
           <div class="form-row">
-            <div class="form-group">
-              <label>Estado de la Cuenta</label>
-              <select [(ngModel)]="currentUser.active" name="active">
-                <option [ngValue]="true">🟢 Activa (Permite Login)</option>
-                <option [ngValue]="false">🔴 Desactivada (Bloquea Login)</option>
-              </select>
-            </div>
             <div class="form-group">
               <label>Nombre</label>
               <input type="text" [(ngModel)]="currentUser.nombre" name="nombre">
@@ -93,6 +87,23 @@ import { User, UserRole } from '../../../core/models/prode.models';
             <div class="form-group">
               <label>Apellido</label>
               <input type="text" [(ngModel)]="currentUser.apellido" name="apellido">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Rol de Usuario</label>
+              <select [(ngModel)]="currentUser.tipo" name="tipo">
+                <option value="USER">Usuario Estándar</option>
+                <option value="ADMIN">Administrador</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Estado de la Cuenta</label>
+              <select [(ngModel)]="currentUser.active" name="active">
+                <option [ngValue]="true">🟢 Activa (Permite Login)</option>
+                <option [ngValue]="false">🔴 Desactivada (Bloquea Login)</option>
+              </select>
             </div>
           </div>
 
@@ -127,6 +138,7 @@ import { User, UserRole } from '../../../core/models/prode.models';
     .btn-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; }
     
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .form-error { background: rgba(218, 54, 51, 0.15); border: 1px solid #f87171; color: #fca5a5; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 0.9rem; }
     .form-group { margin-bottom: 20px; }
     .form-group label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem; }
     .form-group input, select { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; color: #000; }
@@ -160,6 +172,7 @@ export class UserManagerComponent implements OnInit {
   users: User[] = [];
   showForm = false;
   currentUser: any = {};
+  errorMessage = '';
 
   constructor(private userService: UserService) {}
 
@@ -167,14 +180,44 @@ export class UserManagerComponent implements OnInit {
 
   loadUsers() { this.userService.getUsers().subscribe(data => this.users = data); }
 
-  openEditForm(user: User) { this.currentUser = { ...user }; this.showForm = true; this.scrollToForm(); }
+  openEditForm(user: User) {
+    this.currentUser = { ...user };
+    this.errorMessage = '';
+    this.showForm = true;
+    this.scrollToForm();
+  }
 
-  closeForm() { this.showForm = false; this.currentUser = {}; }
+  closeForm() {
+    this.showForm = false;
+    this.currentUser = {};
+    this.errorMessage = '';
+  }
 
   saveUser() {
-    this.userService.updateUser(this.currentUser.id, this.currentUser).subscribe(() => {
-      this.closeForm();
-      this.loadUsers();
+    const normalizedMail = (this.currentUser.mail || '').trim().toLowerCase();
+    if (!normalizedMail) {
+      this.errorMessage = 'El email es obligatorio.';
+      return;
+    }
+
+    const payload = {
+      nombre: this.currentUser.nombre,
+      apellido: this.currentUser.apellido,
+      mail: normalizedMail,
+      nickname: this.currentUser.nickname,
+      tipo: this.currentUser.tipo,
+      active: this.currentUser.active
+    };
+
+    this.errorMessage = '';
+    this.userService.updateUser(this.currentUser.id, payload).subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Error al actualizar el usuario.';
+      }
     });
   }
 

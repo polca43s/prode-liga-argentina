@@ -1,4 +1,5 @@
 import { Request, Response, Router } from 'express';
+import { Not } from 'typeorm';
 import { AuthService } from '../services/AuthService';
 import { AppDataSource } from '../index';
 import { User } from '../entities/User';
@@ -50,11 +51,57 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
 // Rutas protegidas - solo admin
 router.put('/:id', authMiddleware, adminMiddleware, async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await getUserRepository().update(id as string, req.body);
-    const updatedUser = await getUserRepository().findOneBy({ id: id as string });
+    const id = req.params.id as string;
+    const userRepo = getUserRepository();
+
+    const existingUser = await userRepo.findOneBy({ id });
+    if (!existingUser) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    const { nombre, apellido, mail, nickname, tipo, active } = req.body;
+    const updateData: Partial<User> = {};
+
+    if (nombre !== undefined) updateData.nombre = nombre;
+    if (apellido !== undefined) updateData.apellido = apellido;
+    if (nickname !== undefined) updateData.nickname = nickname;
+    if (tipo !== undefined) updateData.tipo = tipo;
+    if (active !== undefined) updateData.active = active;
+
+    if (mail !== undefined) {
+      if (typeof mail !== 'string') {
+        return res.status(400).json({ message: 'El email ingresado no es válido' });
+      }
+      const normalizedMail = mail.trim().toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!normalizedMail || !emailRegex.test(normalizedMail)) {
+        return res.status(400).json({ message: 'El email ingresado no es válido' });
+      }
+
+      const duplicateMail = await userRepo.findOne({
+        where: { mail: normalizedMail, id: Not(id) }
+      });
+      if (duplicateMail) {
+        return res.status(400).json({ message: 'Ya existe un usuario registrado con ese email' });
+      }
+
+      updateData.mail = normalizedMail;
+    }
+
+    if (Object.keys(updateData).length > 0) {
+      await userRepo.update(id, updateData);
+    }
+
+    const updatedUser = await userRepo.findOneBy({ id });
+    if (updatedUser) {
+      // @ts-ignore
+      delete updatedUser.password;
+    }
     res.json(updatedUser);
   } catch (error: any) {
+    if (error?.code === '23505') {
+      return res.status(400).json({ message: 'El email o nickname ya está en uso' });
+    }
     res.status(400).json({ message: error.message });
   }
 });
