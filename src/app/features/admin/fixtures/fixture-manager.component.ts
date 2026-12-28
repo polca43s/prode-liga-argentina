@@ -209,7 +209,7 @@ export class FixtureManagerComponent implements OnInit {
   constructor(
     private tournamentService: TournamentService,
     private fixtureService: FixtureService
-  ) {}
+  ) { }
 
   ngOnInit() {
     this.tournamentService.getTournaments().subscribe({
@@ -231,25 +231,25 @@ export class FixtureManagerComponent implements OnInit {
 
   getSelectedTournamentTeams(): Team[] { return this.selectedTournamentTeams; }
 
-  loadFixtures() { 
-    if (!this.selectedTournamentId) return; 
+  loadFixtures() {
+    if (!this.selectedTournamentId) return;
     this.fixtureService.getFixturesByTournament(this.selectedTournamentId).subscribe({
       next: (data: any) => this.fixtures = data,
       error: (err) => console.error('Error loading fixtures:', err)
-    }); 
+    });
   }
-  
+
   createNewFixture() {
-    const fixtureData = { 
-      nombre: this.newFixtureName, 
+    const fixtureData = {
+      nombre: this.newFixtureName,
       tournament: { id: this.selectedTournamentId },
-      seeAll: false 
+      seeAll: false
     };
-    this.fixtureService.createFixture(fixtureData).subscribe((res: any) => { 
-      this.newFixtureName = ''; 
+    this.fixtureService.createFixture(fixtureData).subscribe((res: any) => {
+      this.newFixtureName = '';
       this.justCreatedFixtureId = res.id;
       this.loadFixtures();
-      this.loadTournamentTeams(); 
+      this.loadTournamentTeams();
     });
   }
 
@@ -324,20 +324,20 @@ export class FixtureManagerComponent implements OnInit {
   addMatchToFixture(fixtureId: string) {
     const fixture = this.fixtures.find(f => f.id === fixtureId);
     const orden = (fixture?.partidos?.length || 0) + 1;
-    const matchData = { 
-      fixture: { id: fixtureId }, 
-      local: { id: this.newMatch.localId }, 
+    const matchData = {
+      fixture: { id: fixtureId },
+      local: { id: this.newMatch.localId },
       visitante: { id: this.newMatch.visitanteId },
       orden
     };
-    this.fixtureService.createMatch(matchData).subscribe(() => { 
-      this.newMatch = { localId: '', visitanteId: '' }; 
+    this.fixtureService.createMatch(matchData).subscribe(() => {
+      this.newMatch = { localId: '', visitanteId: '' };
       this.localSearch = '';
       this.visitanteSearch = '';
-      this.loadFixtures(); 
+      this.loadFixtures();
     });
   }
-  
+
   deleteMatch(matchId: string) { this.fixtureService.deleteMatch(matchId).subscribe(() => this.loadFixtures()); }
 
   deleteFixture(fixtureId: string) {

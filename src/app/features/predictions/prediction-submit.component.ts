@@ -325,14 +325,14 @@ export class PredictionSubmitComponent implements OnInit {
   tournaments: Tournament[] = [];
   fixtures: Fixture[] = [];
   currentFixture: any = null;
-  
+
   selectedTournamentId = '';
   selectedFixtureId = '';
-  
+
   mySelections: any[] = [];
   myPrediction: any = null;
   loading = false;
-  
+
   searchQuery = '';
   searchResults: any[] = [];
   viewingOther: any = null;
@@ -345,11 +345,11 @@ export class PredictionSubmitComponent implements OnInit {
     private predictionService: PredictionService,
     private authService: AuthService,
     private pdfService: PdfService
-  ) {}
+  ) { }
 
   downloadMyPredictionPdf() {
     let detalles: any[] = [];
-    
+
     if (this.myPrediction && this.myPrediction.detalles && this.myPrediction.detalles.length > 0) {
       detalles = this.myPrediction.detalles;
     } else if (this.mySelections.length > 0 && this.currentFixture) {
@@ -365,9 +365,9 @@ export class PredictionSubmitComponent implements OnInit {
         };
       });
     }
-    
+
     if (detalles.length === 0) return;
-    
+
     const fixture = this.fixtures.find(f => f.id === this.selectedFixtureId);
     const user = this.authService.getCurrentUser();
     this.pdfService.generatePredictionPdf(user, fixture, detalles, fixture?.nombre || '');
@@ -378,7 +378,7 @@ export class PredictionSubmitComponent implements OnInit {
     if (user) {
       this.tournamentService.getTournamentsByUser(user.id).subscribe((data: any) => {
         this.tournaments = data;
-        
+
         // Memoria de selección
         const lastTournamentId = localStorage.getItem('lastSelectedTournamentId');
         if (lastTournamentId && this.tournaments.some(t => t.id === lastTournamentId)) {
@@ -479,7 +479,7 @@ export class PredictionSubmitComponent implements OnInit {
     const doblesValidos = this.getDoblesUsados() === torneo.cantidadDobles;
 
     // 2. Todos los partidos del fixture deben tener al menos una selección
-    const todosCompletos = this.currentFixture.partidos.every((m: any) => 
+    const todosCompletos = this.currentFixture.partidos.every((m: any) =>
       this.mySelections.some(s => s.matchId === m.id && s.seleccion.length > 0)
     );
 
@@ -491,7 +491,7 @@ export class PredictionSubmitComponent implements OnInit {
 
   savePrediction() {
     const sendEmail = confirm('¿Querés que te enviemos un email de confirmación de tujugada?');
-    
+
     const data = {
       fixtureId: this.selectedFixtureId,
       detalles: this.mySelections,
