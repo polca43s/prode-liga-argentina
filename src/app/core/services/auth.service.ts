@@ -1,4 +1,4 @@
-import { Injectable, signal, effect } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { environment } from '../constants';
 
 const SESSION_TIMEOUT = 10 * 60 * 1000; // 10 minutos en milisegundos
 const LAST_ACTIVITY_KEY = 'lastActivity';
+const USER_KEY = 'currentUser';
 
 @Injectable({
   providedIn: 'root'
@@ -19,21 +20,34 @@ export class AuthService {
   private timeoutId: any;
 
   constructor(private http: HttpClient, private router: Router) {
+    if (this.token()) {
+      this.loadUserFromStorageOrToken();
+    }
     this.initSessionMonitor();
-    
-    effect(() => {
-      if (this.token()) {
-        this.loadUserFromToken();
-      }
-    });
   }
 
-  private loadUserFromToken() {
+  private loadUserFromStorageOrToken() {
+    const storedUser = localStorage.getItem(USER_KEY);
+    if (storedUser) {
+      try {
+        this.currentUser.set(JSON.parse(storedUser));
+        return;
+      } catch {
+        localStorage.removeItem(USER_KEY);
+      }
+    }
+
     const token = this.token();
     if (token) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
-        this.currentUser.set(payload.user || null);
+        if (payload.user) {
+          this.currentUser.set(payload.user);
+        } else if (payload.id || payload.role) {
+          this.currentUser.set({ id: payload.id, tipo: payload.role });
+        } else {
+          this.currentUser.set(null);
+        }
       } catch {
         this.currentUser.set(null);
       }
@@ -72,7 +86,14 @@ export class AuthService {
   login(credentials: any) {
     return this.http.post<any>(`${this.apiUrl}/login`, credentials).pipe(
       tap(res => {
-        this.currentUser.set(res.user);
+        const user = res.user ? { ...res.user } : null;
+        if (user) {
+          delete user.password;
+          localStorage.setItem(USER_KEY, JSON.stringify(user));
+        } else {
+          localStorage.removeItem(USER_KEY);
+        }
+        this.currentUser.set(user);
         this.token.set(res.token);
         localStorage.setItem('token', res.token);
         localStorage.setItem(LAST_ACTIVITY_KEY, Date.now().toString());
@@ -89,6 +110,7 @@ export class AuthService {
     this.currentUser.set(null);
     this.token.set(null);
     localStorage.removeItem('token');
+    localStorage.removeItem(USER_KEY);
     localStorage.removeItem(LAST_ACTIVITY_KEY);
     this.sessionExpired.set(false);
     
