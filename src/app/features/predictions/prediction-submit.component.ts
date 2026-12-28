@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TournamentService } from '../../core/services/tournament.service';
@@ -12,6 +12,7 @@ import { RouterModule } from '@angular/router';
 @Component({
   selector: 'app-prediction-submit',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, RouterModule],
   template: `
     <div class="prediction-container">

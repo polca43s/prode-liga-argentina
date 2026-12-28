@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TournamentService } from '../../core/services/tournament.service';
@@ -12,6 +12,7 @@ import { PdfService } from '../../core/services/pdf.service';
 @Component({
   selector: 'app-results',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, RouterModule],
   template: `
     <div class="results-container">
